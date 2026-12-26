@@ -72,6 +72,17 @@ html, body {
   flex-wrap: wrap;
 }
 
+.brand-title-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-mark {
+  display: block;
+  flex-shrink: 0;
+}
+
 .brand-lockup h1 {
   margin: 0;
   font-family: 'Newsreader', Georgia, serif;
@@ -273,6 +284,13 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-height: 22px;
+}
+
+.kpi-card > .kpi-label {
+  min-height: 22px;
+  display: flex;
+  align-items: center;
 }
 
 .kpi-label {

@@ -112,7 +112,8 @@ export class LedgerStore {
     };
   }
 
-  applyFxHedge({ invoiceId, rail }) {
+  applyFxHedge(rawArgs) {
+    const { invoiceId, rail } = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? rawArgs : {};
     const inv = this.batch.invoices.find((i) => i.id.toLowerCase() === String(invoiceId || "").trim().toLowerCase());
     if (!inv) return { ok: false, reason: `Invoice "${invoiceId}" not found in active batch.` };
     if (rail !== "swift_wire" && rail !== "local_hedge_lock") {
@@ -133,7 +134,12 @@ export class LedgerStore {
     };
   }
 
-  screenCounterparty({ invoiceId, overrideStatus = "AUTO" }) {
+  screenCounterparty(rawArgs) {
+    const safeArgs = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? rawArgs : {};
+    const { invoiceId, overrideStatus = "AUTO" } = safeArgs;
+    if (overrideStatus !== "AUTO" && overrideStatus !== "HOLD" && overrideStatus !== "CLEAR") {
+      return { ok: false, reason: 'overrideStatus must be "AUTO", "HOLD", or "CLEAR".' };
+    }
     const inv = this.batch.invoices.find((i) => i.id.toLowerCase() === String(invoiceId || "").trim().toLowerCase());
     if (!inv) return { ok: false, reason: `Invoice "${invoiceId}" not found in active batch.` };
     const auto = evaluateSanctionsScreen(inv.counterparty, `${inv.payerRegion}->${inv.payeeRegion}`);
@@ -159,7 +165,8 @@ export class LedgerStore {
     };
   }
 
-  stageComplianceMemo({ title, memo } = {}) {
+  stageComplianceMemo(rawArgs) {
+    const { title, memo } = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? rawArgs : {};
     const rawTitle = typeof title === "string" && title.trim() ? title.trim() : this.stagedMemo.title;
     const rawMemo = typeof memo === "string" && memo.trim() ? memo.trim() : this.stagedMemo.memo;
     const tRed = redactComplianceText(rawTitle, this.privateVault);
@@ -177,7 +184,8 @@ export class LedgerStore {
     };
   }
 
-  checkSealAudit(args = {}) {
+  checkSealAudit(rawArgs) {
+    const args = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? rawArgs : {};
     const recon = this.reconcileCurrent();
     const rawTitle = typeof args.title === "string" && args.title.trim() ? args.title.trim() : this.stagedMemo.title;
     const rawMemo = typeof args.memo === "string" && args.memo.trim() ? args.memo.trim() : this.stagedMemo.memo;
@@ -227,7 +235,8 @@ export class LedgerStore {
     };
   }
 
-  async verifyReceiptByIdOrJson({ receiptId, receiptJson } = {}) {
+  async verifyReceiptByIdOrJson(rawArgs) {
+    const { receiptId, receiptJson } = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? rawArgs : {};
     let target = null;
     if (typeof receiptJson === "string" && receiptJson.trim()) {
       try {
@@ -244,7 +253,8 @@ export class LedgerStore {
     return verifyAuditReceipt(target);
   }
 
-  checkResetWorkspace(args = {}) {
+  checkResetWorkspace(rawArgs) {
+    const args = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? rawArgs : {};
     const targetId = args.batchId || this.batch.id;
     const batch = cloneBatch(targetId);
     return {

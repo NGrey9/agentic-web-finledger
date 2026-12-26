@@ -44,8 +44,14 @@ class SiteActions {
           batchId: { type: "string", enum: BATCH_IDS, description: "Optional batch ID; omit to reconcile active page batch." },
         },
       },
-      execute: (args = {}) => {
-        if (args.batchId) return reconcileBatch(cloneBatch(args.batchId));
+      execute: (rawArgs) => {
+        const args = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? rawArgs : {};
+        if (args.batchId !== undefined) {
+          if (!BATCH_IDS.includes(args.batchId)) {
+            return { ok: false, reason: `Unknown batchId "${String(args.batchId)}". Valid batches: ${BATCH_IDS.join(", ")}.` };
+          }
+          return reconcileBatch(cloneBatch(args.batchId));
+        }
         return App.page.store.reconcileCurrent();
       },
     };
@@ -67,7 +73,7 @@ class SiteActions {
           rail: { type: "string", enum: ["swift_wire", "local_hedge_lock"] },
         },
       },
-      execute: (args = {}) => computeFxTaxImpact(args),
+      execute: (rawArgs) => computeFxTaxImpact(rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? rawArgs : {}),
     };
   }
 

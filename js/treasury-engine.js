@@ -73,18 +73,23 @@ export function evaluateSanctionsScreen(counterpartyName = "", corridor = "US->E
 }
 
 /** Deterministic FX spread + bilateral WHT/VAT calculator for a single invoice or query. */
-export function computeFxTaxImpact({
-  amountUsd = 48000,
-  currency = "EUR",
-  payerRegion = "EU-DE",
-  payeeRegion = "SG",
-  rail = "swift_wire",
-  swiftSpreadBps = 195,
-  hedgeSpreadBps = 18,
-} = {}) {
+export function computeFxTaxImpact(rawArgs) {
+  const args = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? rawArgs : {};
+  const {
+    amountUsd = 48000,
+    currency = "EUR",
+    payerRegion = "EU-DE",
+    payeeRegion = "SG",
+    rail = "swift_wire",
+    swiftSpreadBps = 195,
+    hedgeSpreadBps = 18,
+  } = args;
   const curr = Object.hasOwn(FX_SPOT_USD, currency) ? currency : "USD";
   const spotRate = FX_SPOT_USD[curr];
-  const usd = Math.max(100, Math.min(50_000_000, Number(amountUsd) || 10000));
+  const parsedAmount = amountUsd === "" || amountUsd === null || amountUsd === undefined ? NaN : Number(amountUsd);
+  const usd = Number.isFinite(parsedAmount)
+    ? Math.max(100, Math.min(50_000_000, parsedAmount))
+    : 10000;
   const useHedge = rail === "local_hedge_lock";
   const activeBps = useHedge ? hedgeSpreadBps : swiftSpreadBps;
 

@@ -37,19 +37,54 @@ export async function sealAuditReceipt(payload) {
 }
 
 export async function verifyAuditReceipt(receipt) {
-  if (!receipt || typeof receipt !== "object" || !receipt.payload || typeof receipt.digest !== "string") {
-    return { ok: false, valid: false, reason: "Missing receipt payload or SHA-256 digest." };
+  if (!receipt || typeof receipt !== "object" || Array.isArray(receipt)) {
+    return { ok: false, valid: false, reason: "Invalid receipt: expected a JSON object." };
+  }
+  if (!receipt.payload || typeof receipt.payload !== "object" || Array.isArray(receipt.payload)) {
+    return { ok: false, valid: false, reason: "Invalid receipt payload: expected an object." };
+  }
+  if (typeof receipt.digest !== "string" || !/^[0-9a-f]{64}$/.test(receipt.digest)) {
+    return { ok: false, valid: false, reason: "Missing or malformed 64-character lowercase SHA-256 digest." };
   }
   const recomputed = await sha256Hex(canonicalPayloadString(receipt.payload));
-  const valid = recomputed === receipt.digest;
+  const expectedReceiptId = `FL-${recomputed.slice(0, 6).toUpperCase()}`;
+
+  if (receipt.algorithm !== "SHA-256") {
+    return {
+      ok: true,
+      valid: false,
+      receiptId: typeof receipt.receiptId === "string" ? receipt.receiptId : "UNKNOWN",
+      expectedDigest: receipt.digest,
+      recomputedDigest: recomputed,
+      reason: 'ALERT: Tampering detected! Unsupported or altered receipt algorithm (expected "SHA-256").',
+    };
+  }
+  if (recomputed !== receipt.digest) {
+    return {
+      ok: true,
+      valid: false,
+      receiptId: typeof receipt.receiptId === "string" ? receipt.receiptId : "UNKNOWN",
+      expectedDigest: receipt.digest,
+      recomputedDigest: recomputed,
+      reason: "ALERT: Tampering detected! Recomputed SHA-256 does not match sealed treasury digest.",
+    };
+  }
+  if (typeof receipt.receiptId !== "string" || receipt.receiptId !== expectedReceiptId) {
+    return {
+      ok: true,
+      valid: false,
+      receiptId: typeof receipt.receiptId === "string" ? receipt.receiptId : "UNKNOWN",
+      expectedDigest: receipt.digest,
+      recomputedDigest: recomputed,
+      reason: `ALERT: Tampering detected! Receipt ID "${String(receipt.receiptId ?? "")}" does not match recomputed SHA-256 prefix "${expectedReceiptId}".`,
+    };
+  }
   return {
     ok: true,
-    valid,
-    receiptId: receipt.receiptId || "UNKNOWN",
+    valid: true,
+    receiptId: receipt.receiptId,
     expectedDigest: receipt.digest,
     recomputedDigest: recomputed,
-    reason: valid
-      ? "VERIFIED: Recomputed Web Crypto SHA-256 matches sealed treasury receipt byte-for-byte."
-      : "ALERT: Tampering detected! Recomputed SHA-256 does not match sealed treasury digest.",
+    reason: "VERIFIED: Recomputed Web Crypto SHA-256 matches sealed treasury receipt byte-for-byte.",
   };
 }

@@ -16,7 +16,7 @@
    - **`treasury_director`** (`front_man`) coordinates read-only batch audits & delegates FX/tax modeling to **`fx_reconciler`** and sanctions holds / redacted memo staging / confirmation-gated SHA-256 sealing & resets to **`compliance_auditor`**.
    - Irreversible actions (`seal_audit_record`, `reset_ledger_workspace`) always present a human-readable `<dialog>` confirmation modal (`site.js`) before executing.
 3. **Browser-Local Private Tax & Bank Vault (`js/vault-guard.js`) + Web Crypto SHA-256 Seals (`js/receipt-crypto.js`):**
-   - Sensitive IBANs, EIN/TINs, and CFO emails stay strictly in browser memory, never enter LLM context or peer bridges, are automatically scrubbed (`[REDACTED:*]`), and sanitized compliance sign-offs seal to reproducible `FL-XXXXXX` SHA-256 digests with 1-byte tamper detection.
+   - Sensitive IBANs (compact & spaced), SWIFT/BIC codes, EIN/TINs, and CFO emails stay strictly in browser memory, never enter LLM context or peer bridges, are automatically scrubbed (`[REDACTED:*]`), and sanitized compliance sign-offs seal to reproducible `FL-XXXXXX` SHA-256 digests with 1-byte tamper detection.
 4. **4 Reusable Public Peer Bridge Actions (`bridge/bridge-actions.js`, `callerOrigins: ["*"]`):**
    - Any Open Agentic Website can invoke `get_ledger_state`, `reconcile_invoice_batch`, `compute_fx_tax_impact`, and `verify_audit_seal` read-only over `./bridge/action-bridge.html`.
 

@@ -82,6 +82,71 @@ describe("FinLedger Guard — Treasury Reconciliation, FX/Tax Math, Privacy & SH
     tampered.payload.totalFxLeakageUsd += 0.01;
     const badCheck = await verifyAuditReceipt(tampered);
     assert.equal(badCheck.valid, false);
+
+    // Receipt metadata spoofing & malformed payload tests
+    const badId = structuredClone(store.receipts[0]);
+    badId.receiptId = "FL-BADBAD";
+    assert.equal((await verifyAuditReceipt(badId)).valid, false);
+
+    const badAlg = structuredClone(store.receipts[0]);
+    badAlg.algorithm = "NONE";
+    assert.equal((await verifyAuditReceipt(badAlg)).valid, false);
+
+    const arrPayload = { ...store.receipts[0], payload: [] };
+    assert.equal((await verifyAuditReceipt(arrPayload)).valid, false);
+  });
+
+  it("blocks spaced/lowercase IBANs, case-mismatched vault IBANs, and SWIFT/BIC codes without false positives", () => {
+    const vault = { iban: "DE89370400440532013000" };
+
+    const spaced = redactComplianceText("Wire to DE89 3704 0044 0532 0130 00 now via bank", {});
+    assert.equal(spaced.sanitized, "Wire to [REDACTED:IBAN] now via bank");
+    assert.equal(spaced.redactionCount, 1);
+
+    const lower = redactComplianceText("Wire to de89370400440532013000", {});
+    assert.equal(lower.sanitized, "Wire to [REDACTED:IBAN]");
+    assert.equal(lower.redactionCount, 1);
+
+    const vaultLower = redactComplianceText("Account de89370400440532013000", vault);
+    assert.equal(vaultLower.sanitized, "Account [REDACTED:VAULT_IBAN]");
+    assert.equal(vaultLower.redactionCount, 1);
+
+    const frIban = redactComplianceText("Pay FR14 2004 1010 0505 0001 3M02 606 today", {});
+    assert.equal(frIban.sanitized, "Pay [REDACTED:IBAN] today");
+    assert.equal(frIban.redactionCount, 1);
+
+    const bics = redactComplianceText("Route via SWIFT DEUTDEFF500 or COBADEFFXXX", {});
+    assert.equal(bics.sanitized, "Route via SWIFT [REDACTED:SWIFT_BIC] or [REDACTED:SWIFT_BIC]");
+    assert.equal(bics.redactionCount, 2);
+
+    const labeled8 = redactComplianceText("Correspondent BIC: BNPAFRPP", {});
+    assert.equal(labeled8.sanitized, "Correspondent BIC: [REDACTED:SWIFT_BIC]");
+
+    // Zero false positives on normal SWIFT/treasury prose
+    const cleanProse = "Reconciled 5 multi-currency invoices on SWIFT transfer clearing via GBP/EUR/JPY SWIFT wires.";
+    const cleanRes = redactComplianceText(cleanProse, {});
+    assert.equal(cleanRes.redactionCount, 0);
+    assert.equal(cleanRes.sanitized, cleanProse);
+  });
+
+  it("handles null arguments, amountUsd=0 clamping, unknown batchId, and invalid overrideStatus safely", async () => {
+    const zeroImpact = computeFxTaxImpact({ amountUsd: 0 });
+    assert.equal(zeroImpact.invoicedUsd, 100);
+    const nullImpact = computeFxTaxImpact(null);
+    assert.equal(nullImpact.invoicedUsd, 48000);
+
+    const store = new LedgerStore();
+    const badStatus = store.screenCounterparty({ invoiceId: "INV-2026-881", overrideStatus: "BOGUS" });
+    assert.equal(badStatus.ok, false);
+
+    const registered = [];
+    registerBridgeActions({ register: (action) => registered.push(action) });
+    const byName = Object.fromEntries(registered.map((a) => [a.name, a]));
+
+    assert.equal(byName.reconcile_invoice_batch.execute(null).batchId, "apac_eu_saas");
+    assert.equal(byName.reconcile_invoice_batch.execute({ batchId: "unknown_batch" }).ok, false);
+    assert.equal(byName.compute_fx_tax_impact.execute(null).invoicedUsd, 48000);
+    assert.equal((await byName.verify_audit_seal.execute(null)).valid, false);
   });
 
   it("exposes 4 public read-only bridge actions with callerOrigins: ['*']", async () => {

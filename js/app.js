@@ -146,8 +146,10 @@ export class App {
   static renderCalculator() {
     const outEl = $("calc-output");
     if (!outEl) return;
+    const rawAmountStr = $("calc-amount")?.value;
+    const parsedAmount = rawAmountStr !== undefined && String(rawAmountStr).trim() !== "" ? Number(rawAmountStr) : NaN;
     const res = computeFxTaxImpact({
-      amountUsd: Number($("calc-amount")?.value) || 48000,
+      amountUsd: Number.isFinite(parsedAmount) ? parsedAmount : 48000,
       currency: $("calc-currency")?.value || "EUR",
       payerRegion: $("calc-payer")?.value || "EU-DE",
       payeeRegion: $("calc-payee")?.value || "SG",

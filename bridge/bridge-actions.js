@@ -58,7 +58,13 @@ class BridgeActions {
           batchId: { type: "string", enum: BATCH_IDS },
         },
       },
-      execute: (args = {}) => reconcileBatch(cloneBatch(args.batchId || "apac_eu_saas")),
+      execute: (rawArgs) => {
+        const args = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? rawArgs : {};
+        if (args.batchId !== undefined && !BATCH_IDS.includes(args.batchId)) {
+          return { ok: false, reason: `Unknown batchId "${String(args.batchId)}". Valid batches: ${BATCH_IDS.join(", ")}.` };
+        }
+        return reconcileBatch(cloneBatch(args.batchId || "apac_eu_saas"));
+      },
     };
   }
 
@@ -80,7 +86,10 @@ class BridgeActions {
           rail: { type: "string", enum: ["swift_wire", "local_hedge_lock"] },
         },
       },
-      execute: (args = {}) => computeFxTaxImpact(args),
+      execute: (rawArgs) => {
+        const args = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? rawArgs : {};
+        return computeFxTaxImpact(args);
+      },
     };
   }
 
@@ -99,7 +108,8 @@ class BridgeActions {
           receiptJson: { type: "string", maxLength: 14000 },
         },
       },
-      execute: async (args = {}) => {
+      execute: async (rawArgs) => {
+        const args = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? rawArgs : {};
         try {
           const parsed = typeof args.receiptJson === "string" ? JSON.parse(args.receiptJson) : args.receiptJson;
           return verifyAuditReceipt(parsed);
