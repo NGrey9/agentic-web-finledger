@@ -1,0 +1,11 @@
+{
+  "headers": [
+    {
+      "source": "/(agent-manifest\\.json|finledger_treasury\\.network\\.json|finledger_treasury\\.hocon|links\\.json|agent-mcp\\.json|\\.well-known/.*|bridge/.*)",
+      "headers": [
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "Access-Control-Allow-Methods", "value": "GET, HEAD, OPTIONS" }
+      ]
+    }
+  ]
+}

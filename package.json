@@ -1,0 +1,13 @@
+{
+  "name": "finledger-agentic-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "FinLedger Guard — Open Agentic Web (MVP Profile 0.3) Multi-Currency Invoice Reconciliation, FX Spread & Sanctions/WHT Compliance Workbench",
+  "scripts": {
+    "serve": "node scripts/serve.mjs --port 8095",
+    "start": "node scripts/serve.mjs --port 8095",
+    "test": "node --test \"tests/*.test.mjs\""
+  },
+  "license": "MIT"
+}
